@@ -26,3 +26,11 @@ export const parseStockPrice = ctx.PURE.parseStockPrice;
 export function loadFixture(name) {
   return JSON.parse(readFileSync(path.join(here, 'fixtures', name), 'utf8'));
 }
+
+export const buildEvHistory = ctx.PURE.buildEvHistory;
+export const movingAverage = ctx.PURE.movingAverage;
+export const classifyTier = ctx.PURE.classifyTier;
+export const tierThreshold = ctx.PURE.tierThreshold;
+export const TIERS = ctx.PURE.TIERS;
+export const priceForEv = ctx.PURE.priceForEv;
+export const shouldAlert = ctx.PURE.shouldAlert;

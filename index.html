@@ -378,6 +378,43 @@
   }
   .footnote a { color: var(--structure); }
 
+  .tier-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .tier-title { font-size: 15px; font-weight: 700; }
+  .tier-metrics { font-size: 13px; color: var(--text-muted); margin-top: 10px; line-height: 1.7; }
+  .tier-metrics b { color: var(--text); font-weight: 600; }
+  .tier-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .tier-item {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center;
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+  }
+  .tier-item .num {
+    width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; background: var(--surface-alt); color: var(--text-muted);
+  }
+  .tier-item .cond { font-size: 13px; font-weight: 700; }
+  .tier-item .cond small { display: block; font-weight: 400; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .tier-item .state { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: right; white-space: nowrap; }
+  .tier-item.hit { border-color: var(--good); background: var(--good-soft); }
+  .tier-item.hit .num { background: var(--good); color: var(--surface); }
+  .tier-item.hit .state { color: var(--good); }
+  .tier-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; line-height: 1.7; }
+  .tier-note.warn { color: var(--bad); }
+  .alert-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+  .alert-btn {
+    font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--structure); background: none; color: var(--structure);
+  }
+  .alert-btn.on { background: var(--structure); color: var(--surface); }
+  .alert-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--good-soft); color: var(--good); border: 1px solid var(--good);
+    border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 700;
+  }
+  .alert-banner.show { display: flex; }
+  .alert-banner button { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; padding: 0 4px; }
+
   @media (prefers-reduced-motion: reduce) {
     .bar-fill { transition: none; }
     .dot.live, .dot.loading { animation: none; }
@@ -409,6 +446,11 @@
     <div class="eyebrow">Bitcoin Treasury Multiple</div>
     <h1>Metaplanet mNAV 電卓</h1>
     <p class="lede">ビットコイン価格・株価・前提条件(株数・BTC保有量・負債・優先株・現金)は自動取得されます。有利子負債・優先株・現金を加味した <code>企業価値(EV) ÷ ビットコインNAV</code> のEV mNAV倍率と、<code>時価総額 ÷ ビットコインNAV</code> のmNAV倍率を自動計算します。</p>
+  </div>
+
+  <div class="alert-banner" id="alertBanner" role="alert">
+    <span id="alertBannerText"></span>
+    <button type="button" id="alertBannerClose" aria-label="閉じる">&times;</button>
   </div>
 
   <section class="card">
@@ -531,6 +573,40 @@
       EV mNAV = (時価総額 + 有利子負債 + 優先株残高 &minus; 現金残高) &divide; (BTC価格 &times; BTC保有量)。mNAV = (株価 &times; 発行済株式数) &divide; (BTC価格 &times; BTC保有量)。ビットコイン価格はCoinGeckoから1分ごとに取得し、取得できない場合はKrakenのBTC/USDに為替を掛けて円建てを導出します。倍率は本家の表示に合わせて四捨五入で2桁表示しています。株価と前提条件(株数・BTC保有量・負債・優先株・現金)は analytics.metaplanet.jp と同じデータ源から自動取得しています。
     </div>
   </section>
+
+  <section class="card" id="tierCard">
+    <div class="tier-head">
+      <div class="tier-title">買いシグナル(3段階)</div>
+      <div class="pill flat" id="tierBadge">&mdash;</div>
+    </div>
+    <div class="tier-metrics mono" id="tierMetrics">25日線を計算しています…</div>
+    <ol class="tier-list">
+      <li class="tier-item" id="tier1">
+        <span class="num">1</span>
+        <span class="cond">25日線より3%以上下 <small>予定の1/4</small></span>
+        <span class="state mono" id="tier1State">&mdash;</span>
+      </li>
+      <li class="tier-item" id="tier2">
+        <span class="num">2</span>
+        <span class="cond">25日線より7%以上下 または EV 0.85x以下 <small>さらに1/4〜1/2</small></span>
+        <span class="state mono" id="tier2State">&mdash;</span>
+      </li>
+      <li class="tier-item" id="tier3">
+        <span class="num">3</span>
+        <span class="cond">25日線より9%以上下 または EV 0.82x以下 <small>残りすべて</small></span>
+        <span class="state mono" id="tier3State">&mdash;</span>
+      </li>
+    </ol>
+    <div class="tier-note" id="trendNote"></div>
+    <div class="alert-row">
+      <button type="button" class="alert-btn" id="alertBtn">アラートをオンにする</button>
+      <button type="button" class="linkish" id="alertTestBtn">テスト</button>
+      <span id="alertStatus"></span>
+    </div>
+    <div class="footnote" style="margin-top:14px">
+      25日線・75日線は、当日を除く直近の営業日の大引けで計算したEV mNAVの単純平均です(株価は終値、BTC価格は15:30時点をCoinGeckoの1時間足から補間)。各段階の株価は、いまのBTC価格と前提条件のままなら、その段階に届く株価です。アラートは段階が上がったとき(と日付が変わって最初に条件を満たしたとき)に1回だけ鳴ります。画面を開いている間だけ動き、スマホでアプリを閉じている間やロック中は届きません。価格を手で入力して試算している間は鳴りません。過去の売買の振り返りから作った目安で、投資助言ではありません。
+    </div>
+  </section>
 </div>
 
 <script>
@@ -646,7 +722,137 @@
       return v > 0 ? v : NaN;
     }
 
-    return { parseAssumptions: parseAssumptions, parseStockPrice: parseStockPrice };
+    // ---- 買いシグナル(3段階) -------------------------------------------
+    // 過去の EV mNAV を営業日ごとに組み立てる。company JSON の
+    // historicalDataOriginal は暦日ごと(土日も補間値で埋まっている)なので、
+    // 東証の営業日は historicalLiquidityOriginal.dates の方を使う。
+    // BTC価格はその日の大引け(15:30 JST = 06:30 UTC)に合わせたい。
+    // strategytracker の btc_prices は日次で時刻がずれる(UTC 日足)ため、
+    // CoinGecko の1時間足が渡されればそちらを優先し、無い日だけ日次で埋める。
+    function prefAt(list, d, jpyPerUsd) {
+      var sum = 0;
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        var hist = Array.isArray(p.history) ? p.history : null;
+        if (hist && hist.length) {
+          var last = null;
+          for (var k = 0; k < hist.length; k++) {
+            var e = hist[k];
+            if (e && typeof e.effective_date === 'string' && e.effective_date <= d
+                && (!last || e.effective_date >= last.effective_date)) last = e;
+          }
+          if (!last) continue;
+          if (last.currency === 'JPY') sum += num(last.notional_millions) * 1e6;
+          else sum += num(p.notionalUSD) * jpyPerUsd;
+        } else {
+          sum += (p.currency === 'JPY') ? num(p.notionalMillions) * 1e6 : num(p.notionalUSD) * jpyPerUsd;
+        }
+      }
+      return sum;
+    }
+
+    function buildEvHistory(json, btcHourly, maxDays) {
+      var co = json && json.companies && json.companies['3350.T'];
+      var pm = co && co.processedMetrics;
+      var ho = co && co.historicalDataOriginal;
+      var liq = pm && pm.historicalLiquidityOriginal;
+      if (!ho || !Array.isArray(ho.dates) || !liq || !Array.isArray(liq.dates)) return null;
+
+      var idx = {};
+      for (var i = 0; i < ho.dates.length; i++) idx[ho.dates[i]] = i;
+      var hourly = {};
+      if (Array.isArray(btcHourly)) {
+        btcHourly.forEach(function (p) {
+          if (p && isFinite(p[0]) && p[1] > 0) hourly[Math.round(p[0] / 3600000)] = p[1];
+        });
+      }
+      var prefs = pm.preferredStocks || [];
+      var orZero = function (v) { return v == null ? 0 : num(v); };
+
+      var out = [];
+      var start = Math.max(0, liq.dates.length - (maxDays || 160));
+      for (var j = start; j < liq.dates.length; j++) {
+        var d = liq.dates[j];
+        var k = idx[d];
+        if (k == null) continue;
+        var fx = num(ho.historical_fx_rates && ho.historical_fx_rates[k]);
+        if (!(fx > 0)) continue;
+        var jpyPerUsd = 1 / fx;
+        var px = num(ho.stock_prices[k]);
+        var sh = num(ho.total_outstanding_shares && ho.total_outstanding_shares[k]);
+        var btc = num(ho.btc_balance && ho.btc_balance[k]);
+        var debt = orZero(ho.debt && ho.debt[k]) * jpyPerUsd;
+        var cash = orZero(ho.cash_balance && ho.cash_balance[k]) * jpyPerUsd;
+
+        var h = Date.parse(d + 'T06:30:00Z') / 3600000;
+        var a = hourly[Math.floor(h)], b = hourly[Math.ceil(h)];
+        var btcJpy = (a > 0 && b > 0) ? (a + b) / 2
+          : num(ho.btc_prices && ho.btc_prices[k]) * jpyPerUsd;
+
+        var ev = (px * sh + debt - cash + prefAt(prefs, d, jpyPerUsd)) / (btcJpy * btc);
+        if (isFinite(ev) && ev > 0) out.push({ d: d, ev: ev });
+      }
+      return out;
+    }
+
+    // beforeDate より前の直近 n 営業日の単純平均。当日分は含めない
+    // (場中に平均がぶれず、引け後に翌日の基準が確定する)。
+    function movingAverage(hist, n, beforeDate) {
+      if (!Array.isArray(hist)) return null;
+      var vals = [];
+      for (var i = hist.length - 1; i >= 0 && vals.length < n; i--) {
+        if (!beforeDate || hist[i].d < beforeDate) vals.push(hist[i].ev);
+      }
+      if (vals.length < n) return null;
+      var s = 0;
+      for (var k = 0; k < vals.length; k++) s += vals[k];
+      return s / n;
+    }
+
+    // 過去の売買分析から決めた3段階。「または」で結ぶ条件なので、
+    // EV が高い側の水準に先に届いた時点で成立する。
+    var TIERS = [
+      { tier: 1, dev: -0.03, abs: null },
+      { tier: 2, dev: -0.07, abs: 0.85 },
+      { tier: 3, dev: -0.09, abs: 0.82 }
+    ];
+
+    function tierThreshold(t, ma) {
+      var byDev = ma * (1 + t.dev);
+      return t.abs == null ? byDev : Math.max(byDev, t.abs);
+    }
+
+    function classifyTier(ev, ma) {
+      if (!isFinite(ev) || !(ma > 0)) return { tier: 0, dev: NaN };
+      var dev = ev / ma - 1;
+      var tier = 0;
+      // 浮動小数の 0.85 ちょうどを取りこぼさないよう、ごく小さな幅を持たせる
+      for (var i = 0; i < TIERS.length; i++) {
+        if (ev <= tierThreshold(TIERS[i], ma) + 1e-9) tier = TIERS[i].tier;
+      }
+      return { tier: tier, dev: dev };
+    }
+
+    // 指定の EV mNAV になる株価。EV = 株価×株数 + 負債 + 優先株 − 現金。
+    function priceForEv(ev, p) {
+      if (!(p.shares > 0)) return NaN;
+      return (ev * p.btcPrice * p.btcHoldings - p.debt - p.preferred + p.cash) / p.shares;
+    }
+
+    // 同じ日に同じ段階で何度も鳴らさない。段階が上がったときと日付が
+    // 変わったときだけ鳴らす。
+    function shouldAlert(tier, prev, today) {
+      if (!(tier >= 1)) return false;
+      if (!prev || prev.day !== today) return true;
+      return tier > prev.tier;
+    }
+
+    return {
+      parseAssumptions: parseAssumptions, parseStockPrice: parseStockPrice,
+      buildEvHistory: buildEvHistory, movingAverage: movingAverage,
+      classifyTier: classifyTier, tierThreshold: tierThreshold, TIERS: TIERS,
+      priceForEv: priceForEv, shouldAlert: shouldAlert
+    };
   })();
   /* --- PURE:END --- */
 
@@ -819,6 +1025,7 @@
       els.mcBar.style.width = '0%';
       els.evBar.style.width = '0%';
       els.navBar.style.width = '0%';
+      renderTier(null);
       return;
     }
 
@@ -850,6 +1057,260 @@
 
     setPill(els.statePill, mnav);
     setPill(els.evStatePill, evMnav);
+
+    renderTier({
+      evMnav: evMnav, btcPrice: btcPrice, btcHoldings: btcHoldings,
+      shares: shares, debt: debt, preferred: preferred, cash: cash
+    });
+  }
+
+  // ---- 買いシグナル(3段階)とアラート ------------------------------------
+  var HIST_KEY = 'mnav.evhist.v1';
+  var ALERT_KEY = 'mnav.alert.v1';
+  var CG_HOURLY = 'https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=jpy&days=90';
+  var histData = null;            // { day, fetchedAt, hist: [{d, ev}] }
+  var histInFlight = false;
+  var histLastAttemptAt = 0;
+  var histError = false;
+  var lastTierInput = null;
+  var audioCtx = null;
+
+  function jstDate() {
+    return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+  }
+
+  function readJson(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function writeJson(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* 保存できなくても動く */ }
+  }
+  function readHist() {
+    var h = readJson(HIST_KEY);
+    return (h && Array.isArray(h.hist) && h.hist.length >= 25 && h.day) ? h : null;
+  }
+
+  // 平均は当日を含めないので、日付が変わったら取り直す。同じ日のうちは
+  // キャッシュを使い、毎分 2.7MB を引かない。
+  function refreshHistory(force, throttled) {
+    if (histInFlight) return;
+    var cached = readHist();
+    if (!force && cached && cached.day === jstDate()) {
+      if (!histData || histData.fetchedAt !== cached.fetchedAt) { histData = cached; renderTierAgain(); }
+      return;
+    }
+    if (throttled && histLastAttemptAt && (Date.now() - histLastAttemptAt) < ASSUMPTIONS_RETRY_MS) return;
+    histLastAttemptAt = Date.now();
+    histInFlight = true;
+    Promise.all([
+      fetchCompany(),
+      fetchJson(CG_HOURLY).catch(function () { return null; })
+    ]).then(function (r) {
+      var hourly = r[1] && Array.isArray(r[1].prices) ? r[1].prices : null;
+      var hist = PURE.buildEvHistory(r[0].co, hourly);
+      if (!hist || hist.length < 76) throw new Error('history too short');
+      var rec = { day: jstDate(), fetchedAt: new Date().toISOString(), hourly: !!hourly,
+        hist: hist.map(function (x) { return { d: x.d, ev: Math.round(x.ev * 1e5) / 1e5 }; }) };
+      writeJson(HIST_KEY, rec);
+      histData = rec;
+      histError = false;
+    }).catch(function () {
+      if (cached) histData = cached;
+      histError = true;
+    }).then(function () {
+      histInFlight = false;
+      renderTierAgain();
+    });
+  }
+
+  function renderTierAgain() { renderTier(lastTierInput); }
+
+  function anyManual() {
+    for (var k in manual) if (manual[k]) return true;
+    return false;
+  }
+
+  function fmtYen(v) {
+    return isFinite(v) && v > 0 ? '¥' + Math.round(v).toLocaleString('ja-JP') : '—';
+  }
+
+  function renderTier(p) {
+    lastTierInput = p;
+    var today = jstDate();
+    var hist = histData && histData.hist;
+    var ma25 = PURE.movingAverage(hist, 25, today);
+    var ma75 = PURE.movingAverage(hist, 75, today);
+    var badge = $('tierBadge');
+
+    if (!p || !isFinite(p.evMnav) || !(ma25 > 0)) {
+      $('tierMetrics').textContent = histError && !hist
+        ? '25日線の計算に必要な履歴を取得できませんでした(1日1回再試行)'
+        : '25日線を計算しています…';
+      badge.textContent = '—'; badge.className = 'pill flat';
+      [1, 2, 3].forEach(function (n) { $('tier' + n).classList.remove('hit'); $('tier' + n + 'State').textContent = '—'; });
+      $('trendNote').textContent = '';
+      return;
+    }
+
+    var c = PURE.classifyTier(p.evMnav, ma25);
+    var devTxt = (c.dev >= 0 ? '+' : '') + (c.dev * 100).toFixed(1) + '%';
+    var asof = hist.length ? hist[hist.length - 1].d : '';
+    $('tierMetrics').innerHTML = 'EV mNAV <b>' + p.evMnav.toFixed(3) + 'x</b> ・ 25日線 <b>'
+      + ma25.toFixed(3) + 'x</b> ・ 乖離 <b>' + devTxt + '</b>'
+      + (ma75 ? ' ・ 75日線 ' + ma75.toFixed(3) + 'x' : '')
+      + '<br>平均の基準: ' + asof + ' までの大引け'
+      + (histData.hourly ? '' : '(BTCは日次値で代用)')
+      + (histError ? ' ・ 更新に失敗、前回の値' : '');
+
+    PURE.TIERS.forEach(function (t) {
+      var th = PURE.tierThreshold(t, ma25);
+      var px = PURE.priceForEv(th, p);
+      var hit = c.tier >= t.tier;
+      var li = $('tier' + t.tier);
+      li.classList.toggle('hit', hit);
+      var gap = p.evMnav / th - 1;
+      $('tier' + t.tier + 'State').innerHTML = (hit ? '到達' : 'あと ' + (gap * 100).toFixed(1) + '%')
+        + '<br><span style="font-weight:400">EV ' + th.toFixed(3) + 'x ≒ ' + fmtYen(px) + '</span>';
+    });
+
+    if (c.tier === 0) { badge.textContent = '条件未達'; badge.className = 'pill flat'; }
+    else { badge.textContent = '段階' + c.tier + ' 到達'; badge.className = 'pill good'; }
+
+    var note = $('trendNote');
+    if (ma75) {
+      var trend = ma25 / ma75 - 1;
+      var tTxt = '25日線は75日線より ' + (trend >= 0 ? '+' : '') + (trend * 100).toFixed(1) + '%';
+      if (trend <= -0.08) {
+        note.textContent = tTxt + ' ・ 下落トレンド中のため、量は半分に';
+        note.className = 'tier-note warn';
+      } else {
+        note.textContent = tTxt;
+        note.className = 'tier-note';
+      }
+    } else { note.textContent = ''; }
+
+    maybeAlert(c, p, ma25);
+  }
+
+  function alertPrefs() { return readJson(ALERT_KEY) || { enabled: false, last: null }; }
+
+  function maybeAlert(c, p, ma25) {
+    var prefs = alertPrefs();
+    if (!prefs.enabled) return;
+    // 試算中や、株価・BTC価格がまだ1度も取れていない間は鳴らさない
+    if (anyManual() || !stockSource || !lastFetchedAt || lastError || stockError) return;
+    var today = jstDate();
+    if (!PURE.shouldAlert(c.tier, prefs.last, today)) return;
+    prefs.last = { day: today, tier: c.tier };
+    writeJson(ALERT_KEY, prefs);
+    var stock = parseFloat(els.stockPrice.value);
+    fireAlert('メタプラ 買いシグナル 段階' + c.tier,
+      'EV mNAV ' + p.evMnav.toFixed(3) + 'x(25日線 ' + ma25.toFixed(3) + 'x、乖離 '
+      + (c.dev * 100).toFixed(1) + '%)・株価 ' + fmtYen(stock));
+  }
+
+  function fireAlert(title, body) {
+    $('alertBannerText').textContent = title + ' ・ ' + body;
+    $('alertBanner').classList.add('show');
+    beep();
+    if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) { /* 非対応 */ } }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    var opts = { body: body, tag: 'mnav-tier', renotify: true, icon: 'icon-192.png' };
+    // Android と iOS(ホーム画面アプリ)は new Notification を受け付けないので
+    // Service Worker 経由を優先する
+    var viaPage = function () { try { new Notification(title, opts); } catch (e) { /* 非対応 */ } };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg && reg.showNotification) reg.showNotification(title, opts).catch(viaPage);
+        else viaPage();
+      }).catch(viaPage);
+    } else viaPage();
+  }
+
+  function beep() {
+    try {
+      if (!audioCtx) return;   // 利用者の操作で作った AudioContext がなければ鳴らせない
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      [0, 0.35].forEach(function (t0) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t0);
+        g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t0 + 0.3);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(audioCtx.currentTime + t0); o.stop(audioCtx.currentTime + t0 + 0.32);
+      });
+    } catch (e) { /* 音が出せなくても通知とバナーは出る */ }
+  }
+
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !audioCtx) audioCtx = new AC();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { /* 非対応 */ }
+  }
+
+  function renderAlertUi() {
+    var prefs = alertPrefs();
+    var btn = $('alertBtn');
+    btn.textContent = prefs.enabled ? 'アラート オン(押すとオフ)' : 'アラートをオンにする';
+    btn.classList.toggle('on', !!prefs.enabled);
+    var s;
+    if (!prefs.enabled) s = '条件に届いたら通知・音・画面表示で知らせます';
+    else if (!('Notification' in window)) s = 'このブラウザは通知に非対応 ・ 画面表示と音で知らせます';
+    else if (Notification.permission === 'denied') s = '通知がブロックされています(ブラウザの設定で許可) ・ 画面表示と音のみ';
+    else if (Notification.permission !== 'granted') s = '通知が未許可 ・ 画面表示と音のみ';
+    else s = '通知・音・画面表示で知らせます';
+    if (prefs.enabled && !audioCtx) s += ' ・ 音を鳴らすには一度画面をタップ';
+    $('alertStatus').textContent = s;
+  }
+
+  $('alertBtn').addEventListener('click', function () {
+    var prefs = alertPrefs();
+    unlockAudio();
+    if (prefs.enabled) {
+      prefs.enabled = false;
+      writeJson(ALERT_KEY, prefs);
+      renderAlertUi();
+      return;
+    }
+    prefs.enabled = true;
+    // オンにした時点で既に条件を満たしていれば、その場で1回知らせる
+    prefs.last = null;
+    writeJson(ALERT_KEY, prefs);
+    var after = function () { renderAlertUi(); renderTierAgain(); };
+    if ('Notification' in window && Notification.permission === 'default') {
+      var r = Notification.requestPermission(after);
+      if (r && r.then) r.then(after);
+    } else after();
+  });
+
+  $('alertTestBtn').addEventListener('click', function () {
+    unlockAudio();
+    var go = function () {
+      renderAlertUi();
+      fireAlert('メタプラ 買いシグナル(テスト)', 'アラートはこのように表示されます');
+    };
+    if ('Notification' in window && Notification.permission === 'default') {
+      var r = Notification.requestPermission(go);
+      if (r && r.then) r.then(go);
+    } else go();
+  });
+
+  $('alertBannerClose').addEventListener('click', function () {
+    $('alertBanner').classList.remove('show');
+  });
+
+  // 自動再生の制限で、利用者の操作なしには音を出せない。最初のタップで解錠する。
+  document.addEventListener('pointerdown', function once() {
+    unlockAudio();
+    renderAlertUi();
+    document.removeEventListener('pointerdown', once);
+  });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 通知はページ側で出す */ });
   }
 
   // 手動上書き中のフィールドには淡い印を付ける。stockPrice/btcPrice も
@@ -1007,7 +1468,7 @@
     refresh.id = 'assumpRefreshBtn';
     refresh.className = 'linkish';
     refresh.textContent = '更新';
-    refresh.addEventListener('click', function () { refreshAssumptions(true); });
+    refresh.addEventListener('click', function () { refreshAssumptions(true); refreshHistory(true); });
     els.assumpStatus.appendChild(refresh);
 
     if (manualKeys.length) {
@@ -1043,18 +1504,30 @@
 
   // latest.json (283B) で版数を得てから、版数付きの本体を取りに行く。
   // 版数なしの 3350_T.json は 403 になるのでこの2段は省略できない。
-  function fetchAssumptions() {
+  // 前提条件と25日線の履歴は同じ 2.7MB の JSON から取る。同じ版を二度
+  // ダウンロードしないよう、版数ごとに Promise を覚えておく。
+  var companyMemo = { v: null, p: null };
+  function fetchCompany() {
     return fetchJson(ST_BASE + 'latest.json').then(function (j) {
       var v = j && j.version;
       if (!v) throw new Error('no version');
-      return fetchJson(ST_BASE + '3350_T.v' + v + '.json', 'default').then(function (co) {
-        var prev = assumpMeta ? assumpMeta.treasuryDate : null;
-        var a = PURE.parseAssumptions(co, prev);
-        if (!a) throw new Error('assumptions failed validation');
-        a.version = v;
-        a.fetchedAt = new Date().toISOString();
-        return a;
-      });
+      if (companyMemo.v !== v || !companyMemo.p) {
+        var p = fetchJson(ST_BASE + '3350_T.v' + v + '.json', 'default');
+        companyMemo = { v: v, p: p };
+        p.catch(function () { if (companyMemo.p === p) companyMemo = { v: null, p: null }; });
+      }
+      return companyMemo.p.then(function (co) { return { v: v, co: co }; });
+    });
+  }
+
+  function fetchAssumptions() {
+    return fetchCompany().then(function (r) {
+      var prev = assumpMeta ? assumpMeta.treasuryDate : null;
+      var a = PURE.parseAssumptions(r.co, prev);
+      if (!a) throw new Error('assumptions failed validation');
+      a.version = r.v;
+      a.fetchedAt = new Date().toISOString();
+      return a;
     });
   }
 
@@ -1198,6 +1671,7 @@
       // 緑のライブ表示のまま何日も前の値を出し続ける。
       // キャッシュが新しいうちは localStorage を1回読むだけで戻る。
       refreshAssumptions(false, true);
+      refreshHistory(false, true);
     }, REFRESH_MS);
   }
   function stopPolling() {
@@ -1243,14 +1717,17 @@
     refreshAssumptions(true);
   });
 
-  // バックグラウンドではAPIを叩かず、復帰時にすぐ最新化する
+  // バックグラウンドではAPIを叩かず、復帰時にすぐ最新化する。
+  // ただしアラートをオンにしている間は、裏に回っても取得を続ける
+  // (PCのブラウザなら別タブでも鳴る。スマホは OS が止めるので届かない)。
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
-      stopPolling();
+      if (!alertPrefs().enabled) stopPolling();
     } else {
       fetchNow();
       refreshStockPrice();
       refreshAssumptions(false);
+      refreshHistory(false);
       startPolling();
     }
   });
@@ -1264,9 +1741,11 @@
   renderStatus('loading');
   renderStockStatus();
   renderAssumpStatus();
+  renderAlertUi();
   fetchNow();
   refreshStockPrice();
   refreshAssumptions(false);
+  refreshHistory(false);
   startPolling();
 })();
 </script>
