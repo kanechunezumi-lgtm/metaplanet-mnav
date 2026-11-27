@@ -416,7 +416,7 @@
       <label for="stockPrice">株価 <span class="unit">(円・3350 メタプラネット)</span></label>
       <div class="input-wrap">
         <span class="prefix">&yen;</span>
-        <input id="stockPrice" type="number" inputmode="decimal" step="0.01" min="0" value="258.00" class="mono">
+        <input id="stockPrice" type="number" inputmode="decimal" step="0.01" min="0" value="183.00" class="mono">
       </div>
       <div class="price-status" id="stockStatus">
         <span class="dot loading" id="stockDot"></span>
@@ -428,7 +428,7 @@
       <label for="btcPrice">ビットコイン価格 <span class="unit">(円 / BTC)</span></label>
       <div class="input-wrap">
         <span class="prefix">&yen;</span>
-        <input id="btcPrice" type="number" inputmode="decimal" step="1" min="0" value="12079068" class="mono">
+        <input id="btcPrice" type="number" inputmode="decimal" step="1" min="0" value="9544953" class="mono">
       </div>
       <div class="price-status" id="priceStatus">
         <span class="dot loading" id="statusDot"></span>
@@ -448,7 +448,7 @@
           <label for="shares">発行済普通株式数</label>
           <div class="input-wrap">
             <span class="prefix">株</span>
-            <input id="shares" type="number" step="1" min="1" value="1364282624" class="mono">
+            <input id="shares" type="number" step="1" min="1" value="1255551997" class="mono">
           </div>
         </div>
         <div class="field">
@@ -462,7 +462,7 @@
           <label for="debt">有利子負債残高</label>
           <div class="input-wrap">
             <span class="prefix">&yen;</span>
-            <input id="debt" type="number" step="1" min="0" value="110400000000" class="mono">
+            <input id="debt" type="number" step="1" min="0" value="121759647463" class="mono">
           </div>
         </div>
         <div class="field">
@@ -476,7 +476,7 @@
           <label for="cash">現金残高</label>
           <div class="input-wrap">
             <span class="prefix">&yen;</span>
-            <input id="cash" type="number" step="1" min="0" value="10400000000" class="mono">
+            <input id="cash" type="number" step="1" min="0" value="353428903" class="mono">
           </div>
         </div>
       </div>
@@ -537,18 +537,18 @@
 (function () {
   'use strict';
 
-  // 自動取得もキャッシュも使えないときの最後の砦。2026-10-09 時点の実測値。
+  // 自動取得もキャッシュも使えないときの最後の砦。2026-11-28 時点の実測値。
   // 通常はここに落ちてこない。落ちたときは画面に赤く出る。
   var DEFAULTS = {
-    stockPrice: 258.00,
-    btcPrice: 12898178,
-    shares: 1364282624,
-    dilutedShares: 1500108824,
+    stockPrice: 183.00,
+    btcPrice: 9544953,
+    shares: 1255551997,
+    dilutedShares: 1544770527,
     btcHoldings: 44000,
-    debt: 110400000000,
+    debt: 121759647463,
     preferred: 23610000000,
-    cash: 10400000000,
-    treasuryDate: '2026-09-30'
+    cash: 353428903,
+    treasuryDate: '2026-11-13'
   };
 
   // ここから PURE:END までは DOM に触れない純粋関数だけを置く。
