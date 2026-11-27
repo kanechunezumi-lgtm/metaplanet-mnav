@@ -1134,6 +1134,13 @@
     return isFinite(v) && v > 0 ? '¥' + Math.round(v).toLocaleString('ja-JP') : '—';
   }
 
+  // 丸めた結果が 0 のとき「-0.0%」と出さない
+  function fmtPct(r) {
+    var v = Math.round(r * 1000) / 10;
+    if (v === 0) v = 0;
+    return (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  }
+
   function renderTier(p) {
     lastTierInput = p;
     var today = jstDate();
@@ -1153,7 +1160,7 @@
     }
 
     var c = PURE.classifyTier(p.evMnav, ma25);
-    var devTxt = (c.dev >= 0 ? '+' : '') + (c.dev * 100).toFixed(1) + '%';
+    var devTxt = fmtPct(c.dev);
     var asof = hist.length ? hist[hist.length - 1].d : '';
     $('tierMetrics').innerHTML = 'EV mNAV <b>' + p.evMnav.toFixed(3) + 'x</b> ・ 25日線 <b>'
       + ma25.toFixed(3) + 'x</b> ・ 乖離 <b>' + devTxt + '</b>'
@@ -1179,7 +1186,7 @@
     var note = $('trendNote');
     if (ma75) {
       var trend = ma25 / ma75 - 1;
-      var tTxt = '25日線は75日線より ' + (trend >= 0 ? '+' : '') + (trend * 100).toFixed(1) + '%';
+      var tTxt = '25日線は75日線より ' + fmtPct(trend);
       if (trend <= -0.08) {
         note.textContent = tTxt + ' ・ 下落トレンド中のため、量は半分に';
         note.className = 'tier-note warn';
