@@ -43,6 +43,9 @@
     --good-soft: #DCEEE2;
     --bad: #AE3B2E;
     --bad-soft: #F3DEDA;
+    --warn: #8A6200;
+    --warn-soft: #FBEEC4;
+    --warn-line: #D9A520;
     --shadow: 0 1px 2px rgba(33,28,21,0.06), 0 8px 24px -12px rgba(33,28,21,0.18);
     color-scheme: light;
   }
@@ -64,6 +67,9 @@
       --good-soft: #1C3327;
       --bad: #E17B6C;
       --bad-soft: #3A2320;
+      --warn: #EBC35C;
+      --warn-soft: #3A3013;
+      --warn-line: #B8901F;
       --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px -14px rgba(0,0,0,0.6);
       color-scheme: dark;
     }
@@ -332,6 +338,7 @@
   .pill.good { background: var(--good-soft); color: var(--good); }
   .pill.bad { background: var(--bad-soft); color: var(--bad); }
   .pill.flat { background: var(--surface-alt); color: var(--text-muted); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
 
   .diluted {
     display: flex;
@@ -396,9 +403,16 @@
   .tier-item .cond { font-size: 13px; font-weight: 700; }
   .tier-item .cond small { display: block; font-weight: 400; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
   .tier-item .state { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: right; white-space: nowrap; }
-  .tier-item.hit { border-color: var(--good); background: var(--good-soft); }
-  .tier-item.hit .num { background: var(--good); color: var(--surface); }
-  .tier-item.hit .state { color: var(--good); }
+  /* 段階1は緑、段階2は黄、段階3は赤。段階が深いほど強い色にする */
+  #tier1.hit { border-color: var(--good); background: var(--good-soft); }
+  #tier1.hit .num { background: var(--good); color: var(--surface); }
+  #tier1.hit .state { color: var(--good); }
+  #tier2.hit { border-color: var(--warn-line); background: var(--warn-soft); }
+  #tier2.hit .num { background: var(--warn-line); color: var(--surface); }
+  #tier2.hit .state { color: var(--warn); }
+  #tier3.hit { border-color: var(--bad); background: var(--bad-soft); }
+  #tier3.hit .num { background: var(--bad); color: var(--surface); }
+  #tier3.hit .state { color: var(--bad); }
   .tier-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; line-height: 1.7; }
   .tier-note.warn { color: var(--bad); }
   .alert-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; color: var(--text-muted); }
@@ -413,6 +427,8 @@
     border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 700;
   }
   .alert-banner.show { display: flex; }
+  .alert-banner.t2 { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+  .alert-banner.t3 { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
   .alert-banner button { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; padding: 0 4px; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1181,7 +1197,10 @@
     });
 
     if (c.tier === 0) { badge.textContent = '条件未達'; badge.className = 'pill flat'; }
-    else { badge.textContent = '段階' + c.tier + ' 到達'; badge.className = 'pill good'; }
+    else {
+      badge.textContent = '段階' + c.tier + ' 到達';
+      badge.className = 'pill ' + (c.tier === 3 ? 'bad' : c.tier === 2 ? 'warn' : 'good');
+    }
 
     var note = $('trendNote');
     if (ma75) {
@@ -1211,14 +1230,17 @@
     prefs.last = { day: today, tier: c.tier };
     writeJson(ALERT_KEY, prefs);
     var stock = parseFloat(els.stockPrice.value);
-    fireAlert('メタプラ 買いシグナル 段階' + c.tier,
+    fireAlert(c.tier, 'メタプラ 買いシグナル 段階' + c.tier,
       'EV mNAV ' + p.evMnav.toFixed(3) + 'x(25日線 ' + ma25.toFixed(3) + 'x、乖離 '
       + (c.dev * 100).toFixed(1) + '%)・株価 ' + fmtYen(stock));
   }
 
-  function fireAlert(title, body) {
+  function fireAlert(tier, title, body) {
     $('alertBannerText').textContent = title + ' ・ ' + body;
-    $('alertBanner').classList.add('show');
+    var banner = $('alertBanner');
+    banner.classList.remove('t2', 't3');
+    if (tier >= 2) banner.classList.add('t' + tier);
+    banner.classList.add('show');
     beep();
     if (navigator.vibrate) { try { navigator.vibrate([200, 100, 200]); } catch (e) { /* 非対応 */ } }
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -1297,7 +1319,7 @@
     unlockAudio();
     var go = function () {
       renderAlertUi();
-      fireAlert('メタプラ 買いシグナル(テスト)', 'アラートはこのように表示されます');
+      fireAlert(1, 'メタプラ 買いシグナル(テスト)', 'アラートはこのように表示されます');
     };
     if ('Notification' in window && Notification.permission === 'default') {
       var r = Notification.requestPermission(go);
@@ -1661,6 +1683,9 @@
           lastError = null;
           inFlight = false;
           renderStatus();
+          // recalc は lastFetchedAt を立てる前に走るので、アラート判定だけ
+          // ここでやり直す。さもないと初回取得の直後は鳴らず、最大1分遅れる。
+          renderTierAgain();
         })
         .catch(function () { attempt(i + 1); });
     };
